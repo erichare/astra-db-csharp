@@ -17,6 +17,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using DataStax.AstraDB.DataApi.Core;
 
 namespace DataStax.AstraDB.DataApi.Core.Query;
 
@@ -26,6 +27,7 @@ internal class FindAndRerankOptions<T>
     internal bool? IncludeScores { get; set; }
     internal bool? IncludeSortVector { get; set; }
     internal string RerankQuery { get; set; }
+    internal RerankServiceOptions Rerank { get; set; }
     internal int? Limit { get; set; }
     internal Dictionary<string, int> HybridLimits { get; set; }
     internal Filter<T> Filter { get; set; }
@@ -60,6 +62,7 @@ internal class FindAndRerankOptions<T>
                 { "includeSortVector", IncludeSortVector },
                 { "rerankOn", RerankOn },
                 { "rerankQuery", RerankQuery },
+                { "rerank", Rerank },
                 { "limit", Limit },
                 { "hybridLimits", HybridLimits }
             };
@@ -80,6 +83,13 @@ internal class FindAndRerankOptions<T>
             IncludeScores = IncludeScores,
             IncludeSortVector = IncludeSortVector,
             RerankQuery = RerankQuery,
+            Rerank = Rerank == null ? null : new RerankServiceOptions
+            {
+                Provider = Rerank.Provider,
+                ModelName = Rerank.ModelName,
+                Authentication = Rerank.Authentication == null ? null : new Dictionary<string, string>(Rerank.Authentication),
+                Parameters = Rerank.Parameters == null ? null : new Dictionary<string, object>(Rerank.Parameters)
+            },
             Limit = Limit,
             HybridLimits = HybridLimits != null ? new Dictionary<string, int>(HybridLimits) : null,
             Filter = Filter?.Clone(),

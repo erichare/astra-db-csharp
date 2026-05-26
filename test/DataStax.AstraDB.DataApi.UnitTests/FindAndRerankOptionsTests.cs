@@ -18,6 +18,7 @@ using DataStax.AstraDB.DataApi.Core;
 using DataStax.AstraDB.DataApi.Core.Query;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using Xunit;
 
 namespace DataStax.AstraDB.DataApi.UnitTests.Core.Query;
@@ -37,6 +38,13 @@ public class FindAndRerankOptionsTests
             IncludeScores = true,
             IncludeSortVector = true,
             RerankQuery = "test query",
+            Rerank = new RerankServiceOptions
+            {
+                Provider = "nvidia",
+                ModelName = "nvidia/llama-3.2-nv-rerankqa-1b-v2",
+                Authentication = new Dictionary<string, string> { { "providerKey", "rk" } },
+                Parameters = new Dictionary<string, object> { { "truncate", "END" } }
+            },
             Limit = 10,
             HybridLimits = new Dictionary<string, int> { { "vector", 5 }, { "text", 15 } },
             Filter = filterBuilder.Eq("field1", "value1") & filterBuilder.Ne("field2", 42),
@@ -58,6 +66,14 @@ public class FindAndRerankOptionsTests
         Assert.Equal(original.IncludeScores, clone.IncludeScores);
         Assert.Equal(original.IncludeSortVector, clone.IncludeSortVector);
         Assert.Equal(original.RerankQuery, clone.RerankQuery);
+        Assert.NotNull(clone.Rerank);
+        Assert.NotSame(original.Rerank, clone.Rerank);
+        Assert.Equal(original.Rerank.Provider, clone.Rerank.Provider);
+        Assert.Equal(original.Rerank.ModelName, clone.Rerank.ModelName);
+        Assert.NotSame(original.Rerank.Authentication, clone.Rerank.Authentication);
+        Assert.Equal(original.Rerank.Authentication, clone.Rerank.Authentication);
+        Assert.NotSame(original.Rerank.Parameters, clone.Rerank.Parameters);
+        Assert.Equal(original.Rerank.Parameters, clone.Rerank.Parameters);
         Assert.Equal(original.Limit, clone.Limit);
 
         // Verify HybridLimits is a deep copy
@@ -113,6 +129,7 @@ public class FindAndRerankOptionsTests
             IncludeScores = null,
             IncludeSortVector = null,
             RerankQuery = null,
+            Rerank = null,
             Limit = null,
             HybridLimits = null,
             Filter = null,
@@ -128,6 +145,7 @@ public class FindAndRerankOptionsTests
         Assert.Null(clone.IncludeScores);
         Assert.Null(clone.IncludeSortVector);
         Assert.Null(clone.RerankQuery);
+        Assert.Null(clone.Rerank);
         Assert.Null(clone.Limit);
         Assert.Null(clone.HybridLimits);
         Assert.Null(clone.Filter);
@@ -200,5 +218,32 @@ public class FindAndRerankOptionsTests
 
         Assert.Equal(originalVector, cloneVector);
         Assert.NotSame(originalVector, cloneVector);
+    }
+
+    [Fact]
+    public void Serialization_WithRerank_ShouldIncludeRerankOptions()
+    {
+        // Arrange
+        var options = new FindAndRerankOptions<TestDocument>
+        {
+            Rerank = new RerankServiceOptions
+            {
+                Provider = "nvidia",
+                ModelName = "nvidia/llama-3.2-nv-rerankqa-1b-v2",
+                Authentication = new Dictionary<string, string> { { "providerKey", "rk" } },
+                Parameters = new Dictionary<string, object> { { "truncate", "END" } }
+            }
+        };
+
+        // Act
+        var json = JsonSerializer.Serialize(options);
+
+        // Assert
+        using var document = JsonDocument.Parse(json);
+        var rerank = document.RootElement.GetProperty("options").GetProperty("rerank");
+        Assert.Equal("nvidia", rerank.GetProperty("provider").GetString());
+        Assert.Equal("nvidia/llama-3.2-nv-rerankqa-1b-v2", rerank.GetProperty("modelName").GetString());
+        Assert.Equal("rk", rerank.GetProperty("authentication").GetProperty("providerKey").GetString());
+        Assert.Equal("END", rerank.GetProperty("parameters").GetProperty("truncate").GetString());
     }
 }

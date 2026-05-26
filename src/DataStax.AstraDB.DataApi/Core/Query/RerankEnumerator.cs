@@ -17,6 +17,7 @@
 using DataStax.AstraDB.DataApi.Core.Commands;
 using DataStax.AstraDB.DataApi.Core.Results;
 using DataStax.AstraDB.DataApi.Utils;
+using DataStax.AstraDB.DataApi.Core;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -124,6 +125,17 @@ public class RerankEnumerator<T, TResult> : IAsyncEnumerable<TResult>, IEnumerab
     public RerankEnumerator<T, TResult> SetRerankQuery(string rerankQuery)
     {
         _findOptions.RerankQuery = rerankQuery;
+        return new RerankEnumerator<T, TResult>(_commandFactory, _findOptions, _commandOptions);
+    }
+
+    /// <summary>
+    /// Override the reranking service to use for this operation.
+    /// </summary>
+    /// <param name="rerank">The reranking service configuration to use.</param>
+    /// <returns></returns>
+    public RerankEnumerator<T, TResult> SetRerank(RerankServiceOptions rerank)
+    {
+        _findOptions.Rerank = rerank;
         return new RerankEnumerator<T, TResult>(_commandFactory, _findOptions, _commandOptions);
     }
 
